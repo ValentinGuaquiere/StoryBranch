@@ -1,0 +1,114 @@
+html, body, #root {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+}
+
+.app {
+  height: 100vh;
+  width: 100vw;
+  background: var(--bg);
+  display: flex;
+}
+
+.flow-wrapper {
+  flex: 1;
+  height: 100%;
+  position: relative;
+  transition: margin 0.22s ease;
+}
+
+/* Empty state */
+.empty-state {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.empty-state__icon {
+  font-size: 32px;
+  color: rgba(108, 92, 231, 0.45);
+}
+
+.empty-state__title {
+  font-family: 'Crimson Pro', serif;
+  font-size: 20px;
+  color: var(--text-secondary);
+}
+
+.empty-state__hint {
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* ReactFlow cursor fix — les curseurs SVG internes sont blancs par défaut */
+.react-flow__pane {
+  cursor: default;
+}
+.react-flow__pane.dragging,
+.react-flow__pane.draggable {
+  cursor: grab;
+}
+.react-flow__pane.dragging {
+  cursor: grabbing;
+}
+.react-flow__node {
+  cursor: grab;
+}
+.react-flow__node.dragging {
+  cursor: grabbing;
+}
+
+/* Crosshair de sélection (rectangle de sélection) */
+.react-flow__selection {
+  background: rgba(108, 92, 231, 0.06);
+  border: 1px solid rgba(108, 92, 231, 0.4);
+}
+
+/* React Flow overrides */
+.react-flow__controls button {
+  background: var(--surface) !important;
+  border: none !important;
+  border-bottom: 1px solid var(--border) !important;
+  color: var(--text-secondary) !important;
+  fill: var(--text-secondary) !important;
+  width: 32px !important;
+  height: 32px !important;
+  transition: all 0.15s;
+}
+.react-flow__controls button:last-child {
+  border-bottom: none !important;
+}
+.react-flow__controls button:hover {
+  background: var(--accent-light) !important;
+  color: var(--accent) !important;
+  fill: var(--accent) !important;
+}
+
+.react-flow__edge-path {
+  transition: stroke 0.2s;
+}
+
+/* Edge label */
+.edge-label {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 3px 10px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.edge-label__text {
+  font-family: 'Crimson Pro', serif;
+  font-size: 12px;
+  font-style: italic;
+  color: var(--text-secondary);
+}

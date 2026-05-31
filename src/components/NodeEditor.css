@@ -1,0 +1,114 @@
+.node-editor {
+  position: fixed;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 320px;
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  padding: 28px 24px;
+  overflow-y: auto;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  animation: slideIn 0.22s ease;
+}
+
+@keyframes slideIn {
+  from { transform: translateX(20px); opacity: 0; }
+  to   { transform: translateX(0);    opacity: 1; }
+}
+
+.node-editor__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.node-editor__title {
+  font-family: 'Crimson Pro', serif;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.node-editor__close {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 14px;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
+  transition: all 0.15s;
+}
+.node-editor__close:hover {
+  color: var(--text-primary);
+  background: rgba(0,0,0,0.06);
+}
+
+.node-editor__field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.node-editor__label {
+  font-family: 'Inter', sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.node-editor__input,
+.node-editor__textarea {
+  background: rgba(0,0,0,0.03);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  color: var(--text-primary);
+  caret-color: var(--accent);
+  font-family: 'Crimson Pro', serif;
+  font-size: 15px;
+  resize: none;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  width: 100%;
+}
+.node-editor__input:focus,
+.node-editor__textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(108, 92, 231, 0.1);
+  background: var(--surface);
+}
+.node-editor__input::placeholder,
+.node-editor__textarea::placeholder {
+  color: var(--text-muted);
+}
+
+.node-editor__actions {
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.node-editor__delete {
+  width: 100%;
+  padding: 10px;
+  background: var(--danger-light);
+  border: 1px solid rgba(201, 79, 79, 0.2);
+  border-radius: 8px;
+  color: var(--danger);
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.node-editor__delete:hover {
+  background: rgba(201, 79, 79, 0.14);
+  border-color: rgba(201, 79, 79, 0.4);
+}
