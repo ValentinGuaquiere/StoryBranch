@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import type { StoryNode, StoryNodeData } from '../types'
 import './NodeEditor.css'
 
@@ -9,6 +10,12 @@ interface Props {
 }
 
 export default function NodeEditor({ node, onUpdate, onDelete, onClose }: Props) {
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+
+  useEffect(() => {
+    if (node) textareaRef.current?.focus()
+  }, [node?.id])
+
   if (!node) return null
 
   return (
@@ -19,24 +26,14 @@ export default function NodeEditor({ node, onUpdate, onDelete, onClose }: Props)
       </header>
 
       <div className="node-editor__field">
-        <label className="node-editor__label" htmlFor="node-label">Titre</label>
-        <input
+        <label className="node-editor__label" htmlFor="node-label">Texte</label>
+        <textarea
+          ref={textareaRef}
           id="node-label"
-          className="node-editor__input"
+          className="node-editor__textarea"
           value={node.data.label}
           onChange={e => onUpdate(node.id, { label: e.target.value })}
-          placeholder="Titre de la scène…"
-        />
-      </div>
-
-      <div className="node-editor__field">
-        <label className="node-editor__label" htmlFor="node-text">Texte narratif</label>
-        <textarea
-          id="node-text"
-          className="node-editor__textarea"
-          value={node.data.text}
-          onChange={e => onUpdate(node.id, { text: e.target.value })}
-          placeholder="Décrivez la scène…"
+          placeholder="Décrivez le choix…"
           rows={7}
         />
       </div>

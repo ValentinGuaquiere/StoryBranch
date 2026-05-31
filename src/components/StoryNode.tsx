@@ -8,7 +8,6 @@ function StoryNodeComponent({ data, selected }: NodeProps<StoryNode>) {
     <div className={`story-node ${selected ? 'story-node--selected' : ''}`}>
       <Handle type="target" position={Position.Left} className="story-handle" />
       <div className="story-node__title">{data.label}</div>
-      <div className="story-node__text">{data.text}</div>
       <Handle type="source" position={Position.Right} className="story-handle" />
     </div>
   )

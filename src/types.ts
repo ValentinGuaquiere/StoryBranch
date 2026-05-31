@@ -2,7 +2,6 @@ import type { Node, Edge } from '@xyflow/react'
 
 export interface StoryNodeData extends Record<string, unknown> {
   label: string
-  text: string
 }
 
 export interface StoryEdgeData extends Record<string, unknown> {

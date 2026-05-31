@@ -100,7 +100,7 @@ export default function Toolbar({
       <div className="toolbar__divider" />
 
       <button className="toolbar__add-btn" onClick={onAddNode}>
-        + Ajouter une scène
+        + Ajouter un choix
       </button>
 
       <button className="toolbar__clear-btn" onClick={onClearAll}>

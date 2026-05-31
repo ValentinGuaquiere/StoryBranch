@@ -7,43 +7,43 @@ export const initialTrees: StoryTree[] = [
     nodes: [
       {
         id: '1', type: 'storyNode', position: { x: 40, y: 300 },
-        data: { label: 'Prologue', text: 'Tu te réveilles dans une forêt obscure. Une lumière scintille au loin, et des bruits étranges résonnent autour de toi.' },
+        data: { label: 'Prologue' },
       },
       {
         id: '2', type: 'storyNode', position: { x: 340, y: 120 },
-        data: { label: 'La Lumière', text: "Tu t'avances vers la lueur mystérieuse. Tu distingues une silhouette encapuchonnée." },
+        data: { label: 'La Lumière' },
       },
       {
         id: '3', type: 'storyNode', position: { x: 340, y: 480 },
-        data: { label: "Dans l'Ombre", text: "Tu restes caché dans l'obscurité. Les bruits s'intensifient." },
+        data: { label: "Dans l'Ombre" },
       },
       {
         id: '4', type: 'storyNode', position: { x: 640, y: 0 },
-        data: { label: "L'Inconnue", text: "Une vieille femme aux yeux argentés te tend une clé dorée." },
+        data: { label: "L'Inconnue" },
       },
       {
         id: '5', type: 'storyNode', position: { x: 640, y: 240 },
-        data: { label: 'La Fuite', text: "La silhouette t'a repéré ! Tu t'enfuis à toutes jambes." },
+        data: { label: 'La Fuite' },
       },
       {
         id: '6', type: 'storyNode', position: { x: 640, y: 420 },
-        data: { label: 'La Bête', text: "Une créature surgit des buissons. Ses yeux brillent d'un rouge intense." },
+        data: { label: 'La Bête' },
       },
       {
         id: '7', type: 'storyNode', position: { x: 640, y: 600 },
-        data: { label: 'Le Refuge', text: "Tu repères une vieille cabane et t'y précipites." },
+        data: { label: 'Le Refuge' },
       },
       {
         id: '8', type: 'storyNode', position: { x: 940, y: 60 },
-        data: { label: 'Victoire', text: "Tu as trouvé la porte secrète ! La forêt s'illumine." },
+        data: { label: 'Victoire' },
       },
       {
         id: '9', type: 'storyNode', position: { x: 940, y: 300 },
-        data: { label: 'Perdu', text: 'Tu te perds de plus en plus dans la forêt sombre.' },
+        data: { label: 'Perdu' },
       },
       {
         id: '10', type: 'storyNode', position: { x: 940, y: 500 },
-        data: { label: 'Confrontation', text: "Face à la bête, tu tiens bon. La créature s'incline et disparaît." },
+        data: { label: 'Confrontation' },
       },
     ],
     edges: [

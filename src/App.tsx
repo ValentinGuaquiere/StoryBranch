@@ -12,12 +12,16 @@ import {
   type OnEdgesChange,
   type Connection,
   type NodeMouseHandler,
+  type EdgeMouseHandler,
+  type ReactFlowInstance,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 
 import StoryNodeComponent from './components/StoryNode'
 import StoryEdgeComponent from './components/StoryEdge'
 import NodeEditor from './components/NodeEditor'
+import EdgeEditor from './components/EdgeEditor'
+import PopupEditor from './components/PopupEditor'
 import Toolbar from './components/Toolbar'
 import ConfirmDialog from './components/ConfirmDialog'
 import { loadTrees, saveTrees, loadActiveTreeId, saveActiveTreeId } from './storage'
@@ -29,8 +33,14 @@ const edgeTypes = { storyEdge: StoryEdgeComponent }
 
 let _nodeCounter = 20
 let _treeCounter = 10
+let _edgeCounter = 20
 const nextNodeId = () => String(++_nodeCounter)
 const nextTreeId = () => `tree-${++_treeCounter}`
+const nextEdgeId = () => `edge-${++_edgeCounter}`
+
+type PendingItem =
+  | { type: 'node'; node: StoryNode }
+  | { type: 'edge'; edge: StoryEdge }
 
 export default function App() {
   const [trees, setTrees] = useState<StoryTree[]>(() => loadTrees())
@@ -39,8 +49,11 @@ export default function App() {
     return loadActiveTreeId(loaded)
   })
   const [selectedNode, setSelectedNode] = useState<StoryNode | null>(null)
+  const [selectedEdge, setSelectedEdge] = useState<StoryEdge | null>(null)
+  const [pendingItem, setPendingItem] = useState<PendingItem | null>(null)
   const [showClearConfirm, setShowClearConfirm] = useState(false)
   const wrapperRef = useRef<HTMLDivElement>(null)
+  const rfInstance = useRef<ReactFlowInstance<StoryNode, StoryEdge> | null>(null)
 
   useEffect(() => { saveTrees(trees) }, [trees])
   useEffect(() => { saveActiveTreeId(activeTreeId) }, [activeTreeId])
@@ -67,21 +80,29 @@ export default function App() {
   )
 
   const onConnect: OnConnect = useCallback(
-    (connection: Connection) =>
-      updateActiveTree({
-        edges: addEdge(
-          { ...connection, type: 'storyEdge', data: { choiceText: 'Choix…' } } as StoryEdge,
-          activeTree.edges,
-        ),
-      }),
-    [activeTree.edges, updateActiveTree],
+    (connection: Connection) => {
+      const newEdge: StoryEdge = {
+        ...connection,
+        id: nextEdgeId(),
+        type: 'storyEdge',
+        data: { choiceText: '' },
+      } as StoryEdge
+      setSelectedNode(null)
+      setSelectedEdge(null)
+      setPendingItem({ type: 'edge', edge: newEdge })
+    },
+    [],
   )
 
   const onNodeClick: NodeMouseHandler<StoryNode> = useCallback((_evt, node) => {
+    setSelectedEdge(null)
     setSelectedNode(node)
   }, [])
 
-  const onPaneClick = useCallback(() => setSelectedNode(null), [])
+  const onEdgeClick: EdgeMouseHandler<StoryEdge> = useCallback((_evt, edge) => {
+    setSelectedNode(null)
+    setSelectedEdge(edge)
+  }, [])
 
   // ── Node editing ────────────────────────────────────────────────────────────
 
@@ -111,19 +132,93 @@ export default function App() {
 
   const handleAddNode = useCallback(() => {
     const id = nextNodeId()
+    let position = { x: 300, y: 300 }
+    if (rfInstance.current && wrapperRef.current) {
+      const rect = wrapperRef.current.getBoundingClientRect()
+      position = rfInstance.current.screenToFlowPosition({
+        x: rect.left + rect.width / 2,
+        y: rect.top + rect.height / 2,
+      })
+    }
     const node: StoryNode = {
       id,
       type: 'storyNode',
-      position: { x: 200 + Math.random() * 300, y: 150 + Math.random() * 300 },
-      data: { label: 'Nouvelle scène', text: 'Décrivez la scène ici…' },
+      position,
+      data: { label: '' },
     }
-    updateActiveTree({ nodes: [...activeTree.nodes, node] })
-    setSelectedNode(node)
-  }, [activeTree.nodes, updateActiveTree])
+    setSelectedNode(null)
+    setSelectedEdge(null)
+    setPendingItem({ type: 'node', node })
+  }, [])
+
+  const handleCloseEditor = useCallback(() => {
+    if (selectedNode && !selectedNode.data.label.trim()) {
+      const index = activeTree.nodes.findIndex(n => n.id === selectedNode.id)
+      const label = `Choix ${index + 1}`
+      updateActiveTree({
+        nodes: activeTree.nodes.map(n =>
+          n.id === selectedNode.id ? { ...n, data: { ...n.data, label } } : n,
+        ),
+      })
+    }
+    setSelectedNode(null)
+  }, [selectedNode, activeTree.nodes, updateActiveTree])
+
+  // ── Edge editing ─────────────────────────────────────────────────────────────
+
+  const handleUpdateEdge = useCallback(
+    (id: string, choiceText: string) => {
+      updateActiveTree({
+        edges: activeTree.edges.map(e =>
+          e.id === id ? { ...e, data: { ...e.data, choiceText } } : e,
+        ),
+      })
+      setSelectedEdge(prev =>
+        prev?.id === id ? { ...prev, data: { ...prev.data, choiceText } } : prev,
+      )
+    },
+    [activeTree.edges, updateActiveTree],
+  )
+
+  const handleCloseEdgeEditor = useCallback(() => {
+    if (selectedEdge && !selectedEdge.data?.choiceText?.trim()) {
+      updateActiveTree({
+        edges: activeTree.edges.map(e =>
+          e.id === selectedEdge.id ? { ...e, data: { ...e.data, choiceText: '50%' } } : e,
+        ),
+      })
+    }
+    setSelectedEdge(null)
+  }, [selectedEdge, activeTree.edges, updateActiveTree])
+
+  // ── Popup (création) ─────────────────────────────────────────────────────────
+
+  const handleConfirmPending = useCallback((value: string) => {
+    if (!pendingItem) return
+    if (pendingItem.type === 'node') {
+      const label = value.trim() || `Choix ${activeTree.nodes.length + 1}`
+      updateActiveTree({ nodes: [...activeTree.nodes, { ...pendingItem.node, data: { label } }] })
+    } else {
+      const raw = value.trim()
+      const choiceText = raw ? (raw.endsWith('%') ? raw : `${raw}%`) : '50%'
+      updateActiveTree({ edges: addEdge({ ...pendingItem.edge, data: { choiceText } }, activeTree.edges) })
+    }
+    setPendingItem(null)
+  }, [pendingItem, activeTree.nodes, activeTree.edges, updateActiveTree])
+
+  const handleCancelPending = useCallback(() => {
+    setPendingItem(null)
+  }, [])
+
+  const onPaneClick = useCallback(() => {
+    handleCloseEditor()
+    handleCloseEdgeEditor()
+  }, [handleCloseEditor, handleCloseEdgeEditor])
 
   const handleClearAll = useCallback(() => {
     updateActiveTree({ nodes: [], edges: [] })
     setSelectedNode(null)
+    setSelectedEdge(null)
     setShowClearConfirm(false)
   }, [updateActiveTree])
 
@@ -132,6 +227,7 @@ export default function App() {
   const handleSelectTree = useCallback((id: string) => {
     setActiveTreeId(id)
     setSelectedNode(null)
+    setSelectedEdge(null)
   }, [])
 
   const handleNewTree = useCallback(() => {
@@ -145,6 +241,7 @@ export default function App() {
     setTrees(ts => [...ts, tree])
     setActiveTreeId(id)
     setSelectedNode(null)
+    setSelectedEdge(null)
   }, [])
 
   const handleRenameTree = useCallback((id: string, name: string) => {
@@ -158,9 +255,12 @@ export default function App() {
         setActiveTreeId(next[0].id)
       }
       setSelectedNode(null)
+      setSelectedEdge(null)
       return next
     })
   }, [activeTreeId])
+
+  const panelOpen = selectedNode !== null || selectedEdge !== null
 
   return (
     <div className="app">
@@ -178,7 +278,7 @@ export default function App() {
       <div
         className="flow-wrapper"
         ref={wrapperRef}
-        style={{ marginLeft: 200, marginRight: selectedNode ? 320 : 0 }}
+        style={{ marginLeft: 200, marginRight: panelOpen ? 320 : 0 }}
       >
         <ReactFlow
           key={activeTreeId}
@@ -188,8 +288,10 @@ export default function App() {
           edgeTypes={edgeTypes}
           onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange}
+          onInit={instance => { rfInstance.current = instance }}
           onConnect={onConnect}
           onNodeClick={onNodeClick}
+          onEdgeClick={onEdgeClick}
           onPaneClick={onPaneClick}
           fitView
           fitViewOptions={{ padding: 0.15 }}
@@ -234,7 +336,7 @@ export default function App() {
           <div className="empty-state">
             <span className="empty-state__icon">◈</span>
             <p className="empty-state__title">Histoire vide</p>
-            <p className="empty-state__hint">Ajoutez une scène depuis la barre latérale</p>
+            <p className="empty-state__hint">Ajoutez un choix depuis la barre latérale</p>
           </div>
         )}
       </div>
@@ -247,11 +349,36 @@ export default function App() {
         />
       )}
 
+      {pendingItem?.type === 'node' && (
+        <PopupEditor
+          title="Nouveau choix"
+          placeholder="Décrivez ce choix…"
+          multiline
+          onConfirm={handleConfirmPending}
+          onCancel={handleCancelPending}
+        />
+      )}
+
+      {pendingItem?.type === 'edge' && (
+        <PopupEditor
+          title="Proportion de joueurs"
+          placeholder="ex: 70"
+          onConfirm={handleConfirmPending}
+          onCancel={handleCancelPending}
+        />
+      )}
+
       <NodeEditor
         node={selectedNode}
         onUpdate={handleUpdateNode}
         onDelete={handleDeleteNode}
-        onClose={() => setSelectedNode(null)}
+        onClose={handleCloseEditor}
+      />
+
+      <EdgeEditor
+        edge={selectedEdge}
+        onUpdate={handleUpdateEdge}
+        onClose={handleCloseEdgeEditor}
       />
     </div>
   )
