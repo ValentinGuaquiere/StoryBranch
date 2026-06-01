@@ -31,9 +31,28 @@ import './App.css'
 const nodeTypes = { storyNode: StoryNodeComponent }
 const edgeTypes = { storyEdge: StoryEdgeComponent }
 
-let _nodeCounter = 20
-let _treeCounter = 10
-let _edgeCounter = 20
+function initCounters() {
+  const trees = loadTrees()
+  let maxNode = 20, maxTree = 10, maxEdge = 20
+  for (const t of trees) {
+    const tn = parseInt(t.id.replace('tree-', ''))
+    if (!isNaN(tn) && tn > maxTree) maxTree = tn
+    for (const n of t.nodes) {
+      const nn = parseInt(n.id)
+      if (!isNaN(nn) && nn > maxNode) maxNode = nn
+    }
+    for (const e of t.edges) {
+      const en = parseInt(e.id.replace('edge-', ''))
+      if (!isNaN(en) && en > maxEdge) maxEdge = en
+    }
+  }
+  return { maxNode, maxTree, maxEdge }
+}
+
+const { maxNode, maxTree, maxEdge } = initCounters()
+let _nodeCounter = maxNode
+let _treeCounter = maxTree
+let _edgeCounter = maxEdge
 const nextNodeId = () => String(++_nodeCounter)
 const nextTreeId = () => `tree-${++_treeCounter}`
 const nextEdgeId = () => `edge-${++_edgeCounter}`
@@ -41,6 +60,7 @@ const nextEdgeId = () => `edge-${++_edgeCounter}`
 type PendingItem =
   | { type: 'node'; node: StoryNode }
   | { type: 'edge'; edge: StoryEdge }
+  | { type: 'tree'; id: string }
 
 export default function App() {
   const [trees, setTrees] = useState<StoryTree[]>(() => loadTrees())
@@ -81,6 +101,7 @@ export default function App() {
 
   const onConnect: OnConnect = useCallback(
     (connection: Connection) => {
+      if (connection.source === connection.target) return
       const newEdge: StoryEdge = {
         ...connection,
         id: nextEdgeId(),
@@ -166,6 +187,14 @@ export default function App() {
 
   // ── Edge editing ─────────────────────────────────────────────────────────────
 
+  const handleDeleteEdge = useCallback(
+    (id: string) => {
+      updateActiveTree({ edges: activeTree.edges.filter(e => e.id !== id) })
+      setSelectedEdge(null)
+    },
+    [activeTree.edges, updateActiveTree],
+  )
+
   const handleUpdateEdge = useCallback(
     (id: string, choiceText: string) => {
       updateActiveTree({
@@ -198,10 +227,17 @@ export default function App() {
     if (pendingItem.type === 'node') {
       const label = value.trim() || `Choix ${activeTree.nodes.length + 1}`
       updateActiveTree({ nodes: [...activeTree.nodes, { ...pendingItem.node, data: { label } }] })
-    } else {
+    } else if (pendingItem.type === 'edge') {
       const raw = value.trim()
       const choiceText = raw ? (raw.endsWith('%') ? raw : `${raw}%`) : '50%'
       updateActiveTree({ edges: addEdge({ ...pendingItem.edge, data: { choiceText } }, activeTree.edges) })
+    } else {
+      const name = value.trim() || 'Nouvelle histoire'
+      const tree: StoryTree = { id: pendingItem.id, name, nodes: [], edges: [] }
+      setTrees(ts => [...ts, tree])
+      setActiveTreeId(pendingItem.id)
+      setSelectedNode(null)
+      setSelectedEdge(null)
     }
     setPendingItem(null)
   }, [pendingItem, activeTree.nodes, activeTree.edges, updateActiveTree])
@@ -231,17 +267,7 @@ export default function App() {
   }, [])
 
   const handleNewTree = useCallback(() => {
-    const id = nextTreeId()
-    const tree: StoryTree = {
-      id,
-      name: 'Nouvelle histoire',
-      nodes: [],
-      edges: [],
-    }
-    setTrees(ts => [...ts, tree])
-    setActiveTreeId(id)
-    setSelectedNode(null)
-    setSelectedEdge(null)
+    setPendingItem({ type: 'tree', id: nextTreeId() })
   }, [])
 
   const handleRenameTree = useCallback((id: string, name: string) => {
@@ -349,6 +375,15 @@ export default function App() {
         />
       )}
 
+      {pendingItem?.type === 'tree' && (
+        <PopupEditor
+          title="Nouvelle histoire"
+          placeholder="Nom de l'histoire…"
+          onConfirm={handleConfirmPending}
+          onCancel={handleCancelPending}
+        />
+      )}
+
       {pendingItem?.type === 'node' && (
         <PopupEditor
           title="Nouveau choix"
@@ -363,6 +398,7 @@ export default function App() {
         <PopupEditor
           title="Proportion de joueurs"
           placeholder="ex: 70"
+          onlyDigits
           onConfirm={handleConfirmPending}
           onCancel={handleCancelPending}
         />
@@ -378,6 +414,7 @@ export default function App() {
       <EdgeEditor
         edge={selectedEdge}
         onUpdate={handleUpdateEdge}
+        onDelete={handleDeleteEdge}
         onClose={handleCloseEdgeEditor}
       />
     </div>

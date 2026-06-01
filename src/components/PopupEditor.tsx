@@ -5,11 +5,12 @@ interface Props {
   title: string
   placeholder: string
   multiline?: boolean
+  onlyDigits?: boolean
   onConfirm: (value: string) => void
   onCancel: () => void
 }
 
-export default function PopupEditor({ title, placeholder, multiline, onConfirm, onCancel }: Props) {
+export default function PopupEditor({ title, placeholder, multiline, onlyDigits, onConfirm, onCancel }: Props) {
   const [value, setValue] = useState('')
   const ref = useRef<HTMLTextAreaElement & HTMLInputElement>(null)
 
@@ -44,9 +45,10 @@ export default function PopupEditor({ title, placeholder, multiline, onConfirm, 
             ref={ref as React.RefObject<HTMLInputElement>}
             className="popup__input"
             value={value}
-            onChange={e => setValue(e.target.value)}
+            onChange={e => setValue(onlyDigits ? e.target.value.replace(/\D/g, '') : e.target.value)}
             placeholder={placeholder}
             onKeyDown={handleKeyDown}
+            inputMode={onlyDigits ? 'numeric' : undefined}
           />
         )}
 

@@ -5,10 +5,11 @@ import './NodeEditor.css'
 interface Props {
   edge: StoryEdge | null
   onUpdate: (id: string, choiceText: string) => void
+  onDelete: (id: string) => void
   onClose: () => void
 }
 
-export default function EdgeEditor({ edge, onUpdate, onClose }: Props) {
+export default function EdgeEditor({ edge, onUpdate, onDelete, onClose }: Props) {
   const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -30,11 +31,24 @@ export default function EdgeEditor({ edge, onUpdate, onClose }: Props) {
           ref={inputRef}
           id="edge-proportion"
           className="node-editor__input"
-          value={edge.data?.choiceText ?? ''}
-          onChange={e => onUpdate(edge.id, e.target.value)}
-          placeholder="ex: 70%"
+          value={(edge.data?.choiceText ?? '').replace('%', '')}
+          onChange={e => {
+            const digits = e.target.value.replace(/\D/g, '')
+            onUpdate(edge.id, digits ? `${digits}%` : '')
+          }}
+          placeholder="ex: 70"
+          inputMode="numeric"
           onKeyDown={e => { if (e.key === 'Enter') onClose() }}
         />
+      </div>
+
+      <div className="node-editor__actions">
+        <button
+          className="node-editor__delete"
+          onClick={() => { onDelete(edge.id); onClose() }}
+        >
+          Supprimer cette flèche
+        </button>
       </div>
     </aside>
   )
